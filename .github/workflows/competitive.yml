@@ -1,0 +1,31 @@
+name: Competitive benchmark contracts
+on:
+  pull_request:
+    paths:
+      - 'brainsnn_video/competitive.py'
+      - 'brainsnn_video/wan_worker.py'
+      - 'brainsnn_video/native_competitive.py'
+      - 'tests/test_competitive.py'
+      - '.github/workflows/competitive.yml'
+permissions:
+  contents: read
+jobs:
+  online-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q brainsnn_video/competitive.py brainsnn_video/wan_worker.py brainsnn_video/native_competitive.py
+      - run: python -m unittest discover -s tests -p test_competitive.py -v
+      - run: python -m brainsnn_video.competitive fixture --out runs/competitive-fixture
+      - run: python -m brainsnn_video.competitive plan --profile smoke --out runs/wan-smoke.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-fixture-and-wan-plan
+          path: |
+            runs/competitive-fixture/result.json
+            runs/competitive-fixture/rows.json
+            runs/wan-smoke.json
