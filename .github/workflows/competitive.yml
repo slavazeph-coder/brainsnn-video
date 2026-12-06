@@ -1,0 +1,47 @@
+name: Competitive benchmark contracts
+on:
+  pull_request:
+    paths:
+      - 'brainsnn_video/competitive.py'
+      - 'brainsnn_video/wan_worker.py'
+      - 'brainsnn_video/native_competitive.py'
+      - 'tests/test_competitive.py'
+      - 'tests/test_native_competitive.py'
+      - '.github/workflows/competitive.yml'
+permissions:
+  contents: read
+jobs:
+  online-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q brainsnn_video/competitive.py brainsnn_video/wan_worker.py brainsnn_video/native_competitive.py
+      - run: python -m unittest discover -s tests -p test_competitive.py -v
+      - run: python -m brainsnn_video.competitive fixture --out runs/competitive-fixture
+      - run: python -m brainsnn_video.competitive plan --profile smoke --out runs/wan-smoke.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-fixture-and-wan-plan
+          path: |
+            runs/competitive-fixture/result.json
+            runs/competitive-fixture/rows.json
+            runs/wan-smoke.json
+  native-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install numpy==1.26.4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m unittest discover -s tests -p test_native_competitive.py -v

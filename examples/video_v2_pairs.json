@@ -1,0 +1,24 @@
+{
+  "pairs": [
+    {
+      "id": "revisit-01",
+      "source_id": "authorized-scene-01",
+      "prompt": "Walk past the red robot, turn around and revisit the original room.",
+      "seed": 11,
+      "baseline": {
+        "path": "baseline.mp4",
+        "model": "REPLACE_WITH_PINNED_BASELINE",
+        "revision": "REPLACE_WITH_COMMIT_OR_WEIGHT_HASH",
+        "wall_seconds": null,
+        "peak_vram_mib": null
+      },
+      "candidate": {
+        "path": "candidate.mp4",
+        "model": "REPLACE_WITH_PINNED_CANDIDATE",
+        "revision": "REPLACE_WITH_COMMIT_OR_WEIGHT_HASH",
+        "wall_seconds": null,
+        "peak_vram_mib": null
+      }
+    }
+  ]
+}
