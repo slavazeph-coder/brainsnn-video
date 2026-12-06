@@ -1,0 +1,21 @@
+name: Video V2 CPU contracts
+on:
+  pull_request:
+    paths:
+      - 'brainsnn_video/v2_lab.py'
+      - 'brainsnn_video/world_conditioning.py'
+      - 'tests/test_v2_lab.py'
+      - '.github/workflows/video-v2-lab.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q brainsnn_video/v2_lab.py brainsnn_video/world_conditioning.py
+      - run: python -m unittest discover -s tests -p test_v2_lab.py -v
