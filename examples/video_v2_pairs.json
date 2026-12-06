@@ -9,15 +9,15 @@
         "path": "baseline.mp4",
         "model": "REPLACE_WITH_PINNED_BASELINE",
         "revision": "REPLACE_WITH_COMMIT_OR_WEIGHT_HASH",
-        "wall_seconds": 1,
-        "peak_vram_mib": 1
+        "wall_seconds": null,
+        "peak_vram_mib": null
       },
       "candidate": {
         "path": "candidate.mp4",
         "model": "REPLACE_WITH_PINNED_CANDIDATE",
         "revision": "REPLACE_WITH_COMMIT_OR_WEIGHT_HASH",
-        "wall_seconds": 1,
-        "peak_vram_mib": 1
+        "wall_seconds": null,
+        "peak_vram_mib": null
       }
     }
   ]
