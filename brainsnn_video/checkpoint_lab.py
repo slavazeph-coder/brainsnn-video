@@ -110,7 +110,7 @@ def load_checkpoint(path, expected, config_path=None):
     return model, cfg
 
 
-def load_cases(manifest, cfg, horizon):
+def load_cases(manifest, cfg, horizon, *, splits=("calibration", "holdout"), excluded_sources=()):
     """Separate observed prefix from scorer-only continuation; reject reused source hashes."""
     manifest = Path(manifest).resolve()
     doc = read_json(manifest)
@@ -129,8 +129,10 @@ def load_cases(manifest, cfg, horizon):
         raise ValueError("pixel experiment should not declare a VAE")
     if doc.get("space") != ("normalized_latents" if latent else "rgb"):
         raise ValueError("representation mismatch")
-    source_hashes, tensor_hashes, ids = set(train), set(), set()
-    cases = {"calibration": [], "holdout": []}
+    if not splits or len(set(splits)) != len(splits) or not all(digest_ok(x) for x in excluded_sources):
+        raise ValueError("invalid split or exclusion list")
+    source_hashes, tensor_hashes, ids = set(train) | set(excluded_sources), set(), set()
+    cases = {split: [] for split in splits}
     shape = (cfg["in_ch"], cfg["grid"], cfg["grid_w"])
     for row in doc["cases"]:
         split, ident, source = row["split"], row["id"], row["source_sha256"]
