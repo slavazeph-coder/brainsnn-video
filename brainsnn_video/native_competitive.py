@@ -1,12 +1,14 @@
 """Evaluate recovered WaveField native continuation against persistence and linear controls."""
 import argparse
 import json
+import time
 from pathlib import Path
 
 import torch
 
 from .checkpoint_lab import load_checkpoint,load_cases,measure,rollout,scores,state_hash
 from .competitive import paired_bootstrap
+from .evolution import prior_exclusions
 from .v2_lab import fresh,sha256,write_json
 
 
@@ -19,7 +21,8 @@ def evaluate(args):
     model,cfg=load_checkpoint(args.checkpoint,args.sha256,args.config)
     if cfg["frames"]<2:
         raise ValueError("two observed steps required for linear baseline")
-    cases,doc=load_cases(args.manifest,cfg,args.horizon,splits=("train","calibration","holdout"))
+    _,excluded=prior_exclusions(cfg)
+    cases,doc=load_cases(args.manifest,cfg,args.horizon,splits=("train","calibration","holdout"),excluded_sources=excluded)
     model.to(args.device,dtype=torch.float32)
     original=state_hash(model)
     pixel=doc["space"]=="rgb"
@@ -31,14 +34,23 @@ def evaluate(args):
     rows=[]
     for case in cases["holdout"]:
         context,target=case["context"],case["future"]
+        if args.device=="cuda":
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+        start=time.monotonic()
         pred,_=rollout(model,context,args.horizon,pixel)
+        if args.device=="cuda":
+            torch.cuda.synchronize()
+        elapsed=time.monotonic()-start
+        resources={"wall_seconds":elapsed,"peak_allocated_mib":torch.cuda.max_memory_allocated()/2**20 if args.device=="cuda" else None,
+                   "scope":"model rollout only, no VAE or encoding"}
         last=context[-1]
         delta=last-context[-2]
         linear=last+torch.arange(1,args.horizon+1,dtype=last.dtype).view(-1,1,1,1)*delta
         if pixel:
             linear=linear.clamp(0,1)
         controls={"wavefield":pred,"copy_last":last.expand_as(target),"linear":linear}
-        rows.append({"id":case["id"],"scores":{k:scores(v,target,last) for k,v in controls.items()}})
+        rows.append({"id":case["id"],"resources":resources,"scores":{k:scores(v,target,last) for k,v in controls.items()}})
     arms=tuple(rows[0]["scores"])
     mse={arm:sum(r["scores"][arm]["rollout_mse"] for r in rows)/len(rows) for arm in arms}
     result={"scope":"native representation forecast; not decoded quality or external generator score",

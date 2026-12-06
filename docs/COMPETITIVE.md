@@ -79,3 +79,16 @@ LongStory-Online final-only and use identical generator settings. A Wan
 keyframe-conditioning result is not a LongLive attention-sink result.
 A direct LongLive backend, WaveField conditioning bridge, BrainSNN geometry
 injection, official VBench and real video quality results are outstanding.
+
+## Verification follow-up
+
+The CPU native benchmark now loads a small actual WaveField checkpoint trained
+for eight adapter updates, evaluates a separate held-out fixture and compares
+copy-last and linear extrapolation. That synthetic linear-motion task is chosen
+to verify control arithmetic and model invocation, not to claim learned video
+quality. The last-frame extractor is tested on a real two-colour MP4. Native
+benchmark rejects sources consumed in a prior export's lineage and logs rollout
+resources. The repeated authored retrieval templates are not a population
+sample: their bootstrap interval is descriptive only. Full development
+execution also requires --allow-full-development-budget in addition to the
+existing conductor execution flag; it is not intended as a smoke test.

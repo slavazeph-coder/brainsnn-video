@@ -206,6 +206,7 @@ def fixture_benchmark(out):
         "stories":len(shots_by_story),"seed_story_runs":len(rows),
         "revisit_queries":sum(r["queries"] for r in rows),"recall":summary,
         "crumb_minus_scene_only":paired_bootstrap(clusters),
+        "interval_scope":"descriptive repeated authored templates; not a population confidence interval",
         "erased_recall":sum(r["erased_recall"] for r in rows)/len(rows),
         "donor_recall":sum(r["donor_recall"] for r in rows)/len(rows),
         "gpu_runs":0,"promotion":False}
@@ -381,6 +382,7 @@ def main(argv=None):
         wan.add_argument("--"+name,required=True)
     wan.add_argument("--timeout",type=int,default=1200)
     wan.add_argument("--execute-on-authorized-conductor",action="store_true")
+    wan.add_argument("--allow-full-development-budget",action="store_true")
     a=p.parse_args(argv)
     if a.command=="fixture":
         result=fixture_benchmark(a.out)
@@ -392,6 +394,8 @@ def main(argv=None):
         if not a.execute_on_authorized_conductor or not 60<=a.timeout<=3600:
             p.error("explicit authorized conductor execution and timeout 60–3600 required")
         doc=validate_plan(read_json(a.plan))
+        if doc["profile"]=="development" and not a.allow_full_development_budget:
+            p.error("3456-shot development profile requires explicit separate budget approval")
         backend=WanBackend(a.checkout,a.weights,a.weight_manifest,doc["backbone"],a.timeout)
         result=run_online(doc,backend,a.out)
     print(json.dumps(result,indent=2,allow_nan=False))
