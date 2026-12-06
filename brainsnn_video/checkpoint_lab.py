@@ -64,7 +64,7 @@ def load_checkpoint(path, expected, config_path=None):
                 raise ValueError(f"config conflicts with embedded {k}")
         if embedded.get("vae") and cfg.get("vae") != embedded["vae"]:
             raise ValueError("embedded VAE metadata differs")
-    cfg = dict(cfg)
+    cfg = {**(embedded if isinstance(embedded, dict) else {}), **cfg}
     for key in ("dim", "layers", "heads", "frames", "grid"):
         if type(cfg[key]) is not int or cfg[key] < 1:
             raise ValueError(f"invalid {key}")
@@ -403,6 +403,9 @@ def run(args):
     result={"candidate":selected,"holdout_baseline":hb,"holdout_candidate":hc,
             "forecast_gate_pass":passed,"candidate_state_sha256":candidate_hash,
             "original_restored":True,"exported_weights":False,"promotion":False,
+            "basis_sha256":sha256(out/"contrast-basis.pt") if basis is not None else None,
+            "selection_sha256":sha256(out/"selection.json"),
+            "preregistration_sha256":sha256(out/"preregistration.json"),
             "decoded_video_gate_pass":False,"human_quality_gate_pass":False,
             "scope":prereg["scope"]}
     write_json(out/"result.json",result)

@@ -86,3 +86,25 @@ complete native clips independently. Report time, VRAM, first visual collapse,
 identity, geometry, prompt adherence and motion. Still outstanding: actual
 GPU checkpoint recovery, decoded evaluation, external generation backbones,
 training a learned spatial memory adapter, and independent reviewer votes.
+
+## Reproduce and render the selected model
+
+After a completed search that selects a distinct candidate, use the same source,
+checkpoint, configuration, manifest, PyTorch version and device:
+
+    python -m brainsnn_video.checkpoint_replay --checkpoint /authorized/path/model_wave.pt --sha256 ACTUAL_SHA256 --manifest /authorized/path/cases.json --search-dir runs/checkpoint-lab-001 --vae-path /authorized/path/pinned-ltx-vae --fps 24 --device cpu --out runs/replay-001
+
+Omit --vae-path for a pixel checkpoint. The replay verifies the selected recipe,
+activation-basis hash and reconstructed candidate weight digest before prediction.
+The VAE must exist locally and its fingerprint must match; streaming decoding
+uses the measured temporal receptive field with history and lookahead. It
+writes all held-out predicted future frames to baseline.mp4 and candidate.mp4,
+plus a separately labeled reference.mp4 reconstructed from target latents.
+This is a continuation/reconstruction task, not a text-conditioned generator.
+It records exact frame counts, hashes, timings and allocated GPU memory if CUDA
+is explicitly chosen. A rejected forecast candidate may be rendered for diagnosis,
+not promoted. No distinct candidate means replay refuses rather than fabricating
+an A/B comparison. No weights are exported or overwritten. Actual real VAE
+replay, decoder equivalence/seam checks and independent quality review remain
+unrun. Submit paired clips to v2_lab arena with accurate metadata and measured
+resource values; do not present the reconstructed reference as the raw source.
