@@ -364,19 +364,38 @@ def run(args):
     basis=basis_from_contrasts(contrasts,3)
     if basis is not None:
         torch.save({"basis":basis},out/"contrast-basis.pt")
-    plan=list(variants(model,basis))
-    write_json(out/"plan.json",plan)
+    adaptive=getattr(args,"adaptive_trials",0)
+    if adaptive and not 8<=adaptive<=64:
+        raise ValueError("adaptive trial budget must be 8–64")
+    if adaptive:
+        from .adaptive_search import AdaptiveSearch
+        search=AdaptiveSearch(adaptive,basis)
+        plan=[{"kind":"baseline"}]
+        write_json(out/"plan.json",{"method":"Optuna seeded multivariate TPE","trials":adaptive,
+                                   "objectives":OBJECTIVES,"seed":20261206})
+        trial_iterator=range(1,adaptive+1)
+    else:
+        plan=list(variants(model,basis))
+        write_json(out/"plan.json",plan)
+        trial_iterator=range(1,len(plan))
     trials=[{"index":0,"params":plan[0],"metrics":base}]
     failed=[]
-    for idx,params in enumerate(plan[1:],1):
+    for idx in trial_iterator:
+        ticket=None
+        if adaptive:
+            ticket,params=search.ask()
+        else:
+            params=plan[idx]
         try:
             with modify(model,params,basis):
                 metrics,rows,_=measure(model,cases["calibration"],args.horizon,pixel)
             trial={"index":idx,"params":params,"metrics":metrics}
             trials.append(trial)
+            if adaptive:search.tell(ticket,[metrics[k] for k in OBJECTIVES])
             write_json(out/f"trial-{idx:03d}.json",{**trial,"cases":rows})
-        except FloatingPointError as e:
+        except (FloatingPointError,torch.cuda.OutOfMemoryError) as e:
             failed.append({"index":idx,"params":params,"failure":str(e)})
+            if adaptive:search.fail(ticket)
             write_json(out/f"trial-{idx:03d}.json",failed[-1])
         finally:
             if state_hash(model)!=original:
@@ -423,6 +442,7 @@ def main(argv=None):
     p.add_argument("--out",required=True)
     p.add_argument("--horizon",type=int,default=32)
     p.add_argument("--device",choices=("cpu","cuda"),default="cpu")
+    p.add_argument("--adaptive-trials",type=int,default=0,help="Optional seeded TPE search; 8–64 trials")
     print(json.dumps(run(p.parse_args(argv)),indent=2,allow_nan=False))
 
 

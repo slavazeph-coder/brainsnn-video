@@ -94,3 +94,21 @@ are not VBench standard prompt results; report failures excluded from
 matched-success metrics. VBench 2.0 and official LongStory-Online scoring,
 full production-scale evaluation, multi-seed real GPU comparisons and
 learned cross-backbone latent injection still require separate qualification.
+
+## Final host preflight and receipt audit
+
+Run qualification preflight with original checkpoint SHA256, local VAE directory,
+pinned Wan checkout and weight manifest, pinned LongLive checkout and generator
+SHA256, output workdir and disk budget. This is read-only static validation, not
+an assurance the models fit GPU memory. See python -m brainsnn_video.qualification
+preflight --help. After each generation run:
+
+    python -m brainsnn_video.qualification audit --root /private/wan-run --out /private/audit.json
+
+This checks all planned receipts, counts, output hashes, native shapes, failure
+rates, end-to-end timing and available per-process GPU memory measurements. It
+never awards a quality win. Optional adaptive checkpoint search uses pinned
+Optuna 4.2.1 and --adaptive-trials 8 (up to 64) to perform calibration-only
+seeded multi-objective TPE over the existing reversible weight modifiers. The
+same holdout and exact restoration gates apply; only calibration guides search.
+Do not reuse a revealed holdout or an old replay recipe after changing lab code.

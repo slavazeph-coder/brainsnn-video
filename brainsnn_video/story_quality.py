@@ -51,7 +51,7 @@ def stage(root,out,baseline="scene_only",candidate="crumb",random_seed=20261206)
         raise ValueError("incomplete generation plan")
     out=fresh(out)
     private=[];public=[];matched=[]
-    rng=random.Random(random_seed)
+    rng=random.SystemRandom()
     for story in plan["stories"]:
         for seed in plan["seeds"]:
             ident=f"{story['id']}-{seed}"
@@ -72,7 +72,7 @@ def stage(root,out,baseline="scene_only",candidate="crumb",random_seed=20261206)
                                "A":f"blind/{ident}/A","B":f"blind/{ident}/B",
                                "ratings":{d:None for d in DIMENSIONS}})
             private.append(record)
-    # Use fresh unpredictable storage outside shared artifacts; reviewers receive only blind and ballot.
+    # Randomized private mapping; reviewers receive only blind and ballot.
     write_json(out/"ballot.json",{"reviewer_id":"","pairs":public,
         "allowed":["A","B","tie"],"dimensions":DIMENSIONS,
         "instructions":"Watch every shot in order, compare overall and each rubric dimension."})
