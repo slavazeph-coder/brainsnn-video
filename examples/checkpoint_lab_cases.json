@@ -1,0 +1,8 @@
+{
+  "authorized": false,
+  "prefix_causality_attested": false,
+  "space": "normalized_latents",
+  "vae_fingerprint": "REPLACE_WITH_EXACT_VAE_FINGERPRINT",
+  "training_source_sha256": [],
+  "cases": []
+}
