@@ -75,3 +75,24 @@ updates; they do not certify the recovered checkpoints. Real weights,
 causal video corpus, full decoder verification, GPU run and independent
 human review remain required. No model weights, media, or blind keys are
 included in this PR.
+
+## 4. Build cases directly from original videos
+
+Copy and complete examples/evolution_sources.json in private storage; include at
+least three actual source videos in each split, full original source hashes,
+authorization and an independence attestation. Hash every new source file
+beforehand. The same source cannot be used twice even at different segments.
+
+    python -m brainsnn_video.prepare_evolution --checkpoint /private/model_wave.pt --sha256 ACTUAL_SHA256 --sources /private/sources.json --vae-path /private/pinned-ltx-vae --fps 24 --horizon 32 --device cpu --out /private/cases-001
+
+Omit --vae-path for RGB. This calls the incumbent timestamp sampling and
+bilinear cover/center crop code, requires exact model-grid dimensions and
+cadence, checks the local codec fingerprint, and uses independent prefix
+encoding. For every latent case, it compares the observed prefix to a full
+encode and two altered-future encodes. Failure blocks the completion manifest.
+The fp16 storage roundtrip matches historical training shards. Finite-window
+poisoning is not a general causality proof; source diversity is attested, not
+established by hashes. The decoder, real VAE on actual video, GPU fit and
+quality remain unverified until run on the authorized host. The prepared
+cases.json feeds evolution fit directly. Keep all receipts and private media
+outside Git.

@@ -1,0 +1,14 @@
+{
+  "authorized": false,
+  "independent_sources_attested": false,
+  "training_source_sha256": [],
+  "sources": [
+    {
+      "id": "train-01",
+      "split": "train",
+      "path": "/private/owned-source.mp4",
+      "sha256": "REPLACE_WITH_REAL_SHA256",
+      "segment": 0
+    }
+  ]
+}
